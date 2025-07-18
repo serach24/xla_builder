@@ -1,0 +1,13 @@
+# Build artifacts
+dist/
+tmp/
+results/
+
+# Local repositories
+xla/
+cudnn_frontend/
+hlo/
+gemm_fusion_benchmarking_scripts/
+
+# Local environment
+.env
