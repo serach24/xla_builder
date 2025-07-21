@@ -3,11 +3,10 @@ dist/
 tmp/
 results/
 
-# Local repositories
+# Source code that is cloned by the build script.
+# We keep these out of git to avoid submodule complexity.
 xla/
 cudnn_frontend/
-hlo/
-gemm_fusion_benchmarking_scripts/
 
 # Local environment
 .env

@@ -62,10 +62,10 @@ RUN ldconfig
 
 ADD ./hlo /opt/hlo
 ADD ./xla /opt/xla
-ADD ./gemm_fusion_benchmarking_scripts /opt/gemm_fusion_benchmarking_scripts
+ADD ./benchmark_scripts /benchmark_scripts
 
 RUN pip install --break-system-packages \
-    -e /opt/gemm_fusion_benchmarking_scripts \
+    -e /benchmark_scripts \
     git+https://gitlab-master.nvidia.com/isergachev/nsys_jax_xla.git \
     git+https://github.com/NVIDIA/JAX-Toolbox.git#subdirectory=.github/container/nsys_jax \
     numpy pandas psutil pyarrow

@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap">
+    <title>{{ title }}</title>
+    <style>
+        body {
+            font-family: 'Roboto', sans-serif;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+        }
+
+        table,
+        th,
+        td {
+            border: 1px solid black;
+        }
+
+        th,
+        td {
+            padding: 8px;
+            text-align: left;
+        }
+
+        th {
+            background-color: #D0ECC4;
+            color: black;
+        }
+
+        h1 {
+            text-align: center;
+        }
+
+        h2 {
+            background: #76b900;
+            color: #FFFFFF;
+            font-size: 1.7em;
+            margin-bottom: 0.75em;
+        }
+
+        h3 {
+            background: #b0d57b;
+            color: #FFFFFF;
+            font-size: 1.3em;
+            margin-bottom: 0.75em;
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+        }
+
+        .container img {
+            width: 100%;
+            height: auto;
+        }
+
+        .preview-frame {
+            width: 70%;
+            height: 70%;
+            border: 1px solid #ddd;
+            position: fixed;
+            top: 10%;
+            left: 10%;
+            display: none;
+            z-index: 1000;
+            background-color: white;
+        }
+
+        .link:hover {
+            cursor: pointer;
+            color: blue;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>{{ title }}</h1>
+    <h2>Test info</h2>
+    <p1>Date: {{ test_info['date'] }}</p1><br>
+    <p1>Host: {{ test_info['host'] }}</p1><br>
+    <p1>GPU: {{ test_info['gpu'] }}</p1><br>
+    <p1>cuDNN version: {{ test_info['cudnn_ver'] }}</p1><br>
+    <p1>cuBLAS version: {{ test_info['cublas_ver'] }}</p1><br>
+    <p1>XLA version: {{ test_info['xla_ver'] }}</p1><br>
+    <p1>XLA flags: {{ test_info['xla_flags'] }}</p1><br>
+    <p1>HLO benchmark version: {{ test_info['hlo_ver'] }}</p1><br>
+
+    <h2>Summary</h2>
+    <div class="container">
+        <img src="./plots/used_kernels.svg" alt="Image 1">
+        <img src="./plots/all_cudnn_vs_triton.svg" alt="Image 2">
+    </div>
+    <P1>Total cuDNN wins over Triton: {{summary["total_num_cudnn_wins_over_triton"] +" / "+
+        summary["total_num_fusions"]}}<br></P1>
+    <P1>Geomean, mean cuDNN performance vs Triton: {{summary["geomean_cudnn_perf_vs_triton"]
+        +"x, " +summary["mean_cudnn_perf_vs_triton"] +"x" }}<br></P1>
+    <br>
+    <P1>Total cuDNN wins: {{summary["total_num_cudnn_wins"] +" /
+        "+summary["total_num_fusions"] +"; unsupported: "+
+        summary["total_num_unsupported"] }}<br></P1>
+    <P1>Geomean, mean cuDNN performance vs other backends: {{
+        summary["geomean_cudnn_perf_vs_others"] +"x, "+
+        summary["mean_cudnn_perf_vs_others"]+"x" }}<br></P1>
+    <P1>Geomean, mean, max improvement: {{summary["geomean_improvement"] + "x,
+        " + summary["mean_improvement"] + "x, " + summary["max_improvement"] + "x"}}<br>
+    </P1>
+    <P1>Total improvement: {{summary["total_improvement"]}} us<br></P1>
+    <br>
+    <p1>Total benchmark run time (compilation and execution): {{compilation_time['total']}} s</p1><br>
+    <h2>{{ table_title }}</h2>
+    {% for table in tables %}
+    <h3>{{ table.name }}</h3>
+    <div class="container">
+        <img src={{ table.cudnn_vs_triton_link }} alt="Image 1">
+        <img src={{ table.cudnn_heuristics_quality_link}} alt="Image 2">
+    </div>
+    <table>
+        <thead>
+            <tr>
+                {% for column in table.columns %}
+                <th>{{ column }}</th>
+                {% endfor %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for index,row in enumerate(table.rows) %}
+            <tr>
+                {% for item, column in zip(row, table.columns) %}
+                <td style="background-color: {{table.colors.get(column, {}).get(str(item), 'transparent')}};">
+                    {% if index in table.links.keys() and column in table.links[index].keys() %}
+                    <a href="{{table.links[index][column]}}" class="link" target="_blank"
+                        data-preview="{{table.links[index][column]}}">{{ item }}</a>
+                    {% else %}
+                    {{ item }}
+                    {% endif %}
+                </td>
+                {% endfor %}
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    <P1>cuDNN wins: {{table.summary["num_cudnn_wins"] + " / " + table.summary["num_fusions"]}}<br></P1>
+    <P1>cuDNN wins over Triton: {{ table.summary["num_cudnn_wins_over_triton"] + " / " +
+        table.summary["num_fusions"]}}<br></P1>
+    <P1>Total improvement from using cuDNN est.: {{table.summary["total_improvement"]}} us =
+        {{table.summary["improvement_pct_total_gemm"]}}% total GEMM fusion time<br></P1>
+    <P1>Total GEMM fusion time est.: {{table.summary["total_gemm_fusion_time"]}} us =
+        {{table.summary["gemm_pct_e2e"]}}%
+        e2e<br></P1>
+    <P1>e2e time: {{table.summary["e2e_time"]}} us<br></P1>
+    {% endfor %}
+    <iframe id="preview-frame" class="preview-frame" src=""></iframe>
+    <script>
+        document.querySelectorAll('.link').forEach(link => {
+            link.addEventListener('mouseover', function () {
+                const previewFrame = document.getElementById('preview-frame');
+                const previewUrl = this.getAttribute('data-preview');
+
+                if (previewUrl.endsWith('.svg')) {
+                    const img = new Image();
+                    img.src = previewUrl;
+
+                    img.onload = function () {
+                        previewFrame.style.width = img.width + 'px';
+                        previewFrame.style.height = img.height + 'px';
+                        previewFrame.src = previewUrl;
+                        previewFrame.style.display = 'block';
+                    };
+                } else {
+                    previewFrame.style.width = '80%';
+                    previewFrame.style.height = '80%';
+                    previewFrame.src = previewUrl;
+                    previewFrame.style.display = 'block';
+                }
+            });
+
+            link.addEventListener('mouseout', function () {
+                const previewFrame = document.getElementById('preview-frame');
+                setTimeout(() => {
+                    if (!previewFrame.matches(':hover')) {
+                        previewFrame.style.display = 'none';
+                        previewFrame.src = '';
+                    }
+                }, 100);
+            });
+        });
+
+        document.getElementById('preview-frame').addEventListener('mouseout', function () {
+            const previewFrame = document.getElementById('preview-frame');
+            setTimeout(() => {
+                if (!previewFrame.matches(':hover')) {
+                    previewFrame.style.display = 'none';
+                    previewFrame.src = '';
+                }
+            }, 100);
+        });
+    </script>
+</body>
+
+</html>

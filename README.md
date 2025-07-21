@@ -41,6 +41,22 @@ This is the main entry point for all operations.
 *   `./build.sh push`: Pushes the `xla-custom-benchmark:latest` image to the remote registry defined in your `.env` file.
 *   `./build.sh cleanup`: Stops and removes **all** development containers (`base` and `local`).
 
+### Developing the Benchmark Scripts
+
+To easily modify and debug the benchmark scripts, follow this workflow:
+
+1.  **Enter the dev shell:**
+    ```bash
+    ./build.sh dev
+    ```
+2.  **Run the one-time setup:**
+    Inside the container's shell, run the following command. This installs your local scripts in "editable" mode.
+    ```bash
+    pip install -e /workspace/benchmark_scripts
+    ```
+3.  **Develop and Debug:**
+    You can now run `xla_gemm_fusion_benchmark` directly in the shell. Any changes you make to the Python files in the local `benchmark_scripts` directory will be reflected instantly, allowing for a rapid test-and-debug cycle.
+
 ### Benchmarking
 
 Once you have an image (either built or committed), you can run the benchmarks using the `run-benchmark.sh` script.

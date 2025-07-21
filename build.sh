@@ -30,8 +30,6 @@ setup_workspace() {
     # clone source repositories
     [ ! -d "xla" ] && git clone --depth 1 -b ${XLA_BRANCH} ${XLA_REPO} xla
     [ ! -d "cudnn_frontend" ] && git clone --depth 1 -b ${CUDNN_FE_BRANCH} ${CUDNN_FE_REPO} cudnn_frontend
-    [ ! -d "hlo" ] && git clone --depth 1 -b ${HLO_BRANCH} ${HLO_REPO} hlo
-    [ ! -d "gemm_fusion_benchmarking_scripts" ] && git clone --depth 1 ${BENCHMARK_SCRIPTS_REPO} gemm_fusion_benchmarking_scripts
     echo "--- Workspace setup complete ---"
 }
 

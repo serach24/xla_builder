@@ -1,0 +1,2 @@
+*.before_optimizations.txt filter=lfs diff=lfs merge=lfs -text
+*after_optimizations.txt filter=lfs diff=lfs merge=lfs -text
