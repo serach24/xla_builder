@@ -1,0 +1,4 @@
+*.hlo.txt filter=lfs diff=lfs merge=lfs -text
+hlo/maxtext/llama2-7b/1N8G/module_0023.jit_train_step.before_optimizations.hlo.txt filter=lfs diff=lfs merge=lfs -text
+*.hlo filter=lfs diff=lfs merge=lfs -text
+*.before_optimizations.txt filter=lfs diff=lfs merge=lfs -text

@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nsys_jax_xla"
+version = "0.1.0"
+description = "profiling and analysis scripts built on nsys_jax"
+readme = "README.md"
+requires-python = ">=3.10"
+
+dependencies = [
+  "setuptools",
+]
+
+[project.scripts]
+nsys-jax-e2e-time = "nsys_jax_xla.e2e_time:main"
+nsys-jax-profile-hlo = "nsys_jax_xla.profile:main"
+nsys-jax-hlo-roofline = "nsys_jax_xla.roofline:main"
+
+[tool.ruff]
+line-length = 88
+indent-width = 2

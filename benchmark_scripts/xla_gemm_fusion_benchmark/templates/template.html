@@ -96,30 +96,37 @@
     <h2>Summary</h2>
     <div class="container">
         <img src="./plots/used_kernels.svg" alt="Image 1">
-        <img src="./plots/all_cudnn_vs_triton.svg" alt="Image 2">
+        <img src="./plots/{{ summary.comparison_plot }}" alt="Image 2">
     </div>
-    <P1>Total cuDNN wins over Triton: {{summary["total_num_cudnn_wins_over_triton"] +" / "+
+    {% if compare_cublas %}
+    <P1>Total cuDNN wins over cuBLAS: {{ summary["total_num_cudnn_wins_over_cublas"] +" / "+
         summary["total_num_fusions"]}}<br></P1>
-    <P1>Geomean, mean cuDNN performance vs Triton: {{summary["geomean_cudnn_perf_vs_triton"]
-        +"x, " +summary["mean_cudnn_perf_vs_triton"] +"x" }}<br></P1>
+    <P1>Geomean, mean cuDNN performance vs cuBLAS: {{ summary["geomean_cudnn_perf_vs_cublas"]
+        +"x, " + summary["mean_cudnn_perf_vs_cublas"] +"x" }}<br></P1>
+    {% else %}
+    <P1>Total cuDNN wins over Triton: {{ summary["total_num_cudnn_wins_over_triton"] +" / "+
+        summary["total_num_fusions"]}}<br></P1>
+    <P1>Geomean, mean cuDNN performance vs Triton: {{ summary["geomean_cudnn_perf_vs_triton"]
+        +"x, " + summary["mean_cudnn_perf_vs_triton"] +"x" }}<br></P1>
+    {% endif %}
     <br>
-    <P1>Total cuDNN wins: {{summary["total_num_cudnn_wins"] +" /
+    <P1>Total cuDNN wins: {{ summary["total_num_cudnn_wins"] +" /
         "+summary["total_num_fusions"] +"; unsupported: "+
         summary["total_num_unsupported"] }}<br></P1>
     <P1>Geomean, mean cuDNN performance vs other backends: {{
         summary["geomean_cudnn_perf_vs_others"] +"x, "+
         summary["mean_cudnn_perf_vs_others"]+"x" }}<br></P1>
-    <P1>Geomean, mean, max improvement: {{summary["geomean_improvement"] + "x,
+    <P1>Geomean, mean, max improvement: {{ summary["geomean_improvement"] + "x,
         " + summary["mean_improvement"] + "x, " + summary["max_improvement"] + "x"}}<br>
     </P1>
-    <P1>Total improvement: {{summary["total_improvement"]}} us<br></P1>
+    <P1>Total improvement: {{ summary["total_improvement"]}} us<br></P1>
     <br>
-    <p1>Total benchmark run time (compilation and execution): {{compilation_time['total']}} s</p1><br>
+    <p1>Total benchmark run time (compilation and execution): {{ compilation_time['total']}} s</p1><br>
     <h2>{{ table_title }}</h2>
     {% for table in tables %}
     <h3>{{ table.name }}</h3>
     <div class="container">
-        <img src={{ table.cudnn_vs_triton_link }} alt="Image 1">
+        <img src={{ table.cudnn_vs_comparison_link }} alt="Image 1">
         <img src={{ table.cudnn_heuristics_quality_link}} alt="Image 2">
     </div>
     <table>
@@ -147,15 +154,20 @@
             {% endfor %}
         </tbody>
     </table>
-    <P1>cuDNN wins: {{table.summary["num_cudnn_wins"] + " / " + table.summary["num_fusions"]}}<br></P1>
+    <P1>cuDNN wins: {{ table.summary["num_cudnn_wins"] + " / " + table.summary["num_fusions"]}}<br></P1>
+    {% if compare_cublas %}
+    <P1>cuDNN wins over cuBLAS: {{ table.summary["num_cudnn_wins_over_cublas"] + " / " +
+        table.summary["num_fusions"]}}<br></P1>
+    {% else %}
     <P1>cuDNN wins over Triton: {{ table.summary["num_cudnn_wins_over_triton"] + " / " +
         table.summary["num_fusions"]}}<br></P1>
-    <P1>Total improvement from using cuDNN est.: {{table.summary["total_improvement"]}} us =
-        {{table.summary["improvement_pct_total_gemm"]}}% total GEMM fusion time<br></P1>
-    <P1>Total GEMM fusion time est.: {{table.summary["total_gemm_fusion_time"]}} us =
-        {{table.summary["gemm_pct_e2e"]}}%
+    {% endif %}
+    <P1>Total improvement from using cuDNN est.: {{ table.summary["total_improvement"]}} us =
+        {{ table.summary["improvement_pct_total_gemm"]}}% total GEMM fusion time<br></P1>
+    <P1>Total GEMM fusion time est.: {{ table.summary["total_gemm_fusion_time"]}} us =
+        {{ table.summary["gemm_pct_e2e"]}}%
         e2e<br></P1>
-    <P1>e2e time: {{table.summary["e2e_time"]}} us<br></P1>
+    <P1>e2e time: {{ table.summary["e2e_time"]}} us<br></P1>
     {% endfor %}
     <iframe id="preview-frame" class="preview-frame" src=""></iframe>
     <script>

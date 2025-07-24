@@ -60,15 +60,20 @@ COPY --from=build /libnccl.so.2 /usr/local/cuda/lib64
 COPY --from=build /opt/xla_ver.txt /opt/
 RUN ldconfig
 
-ADD ./hlo /opt/hlo
+ADD ./benchmarks/hlo /opt/hlo
 ADD ./xla /opt/xla
 ADD ./benchmark_scripts /benchmark_scripts
+ADD ./nsys_jax_xla /nsys_jax_xla
+
+# Add benchmark scripts to Python path for direct module access
+ENV PYTHONPATH="/benchmark_scripts"
 
 RUN pip install --break-system-packages \
-    -e /benchmark_scripts \
-    git+https://gitlab-master.nvidia.com/isergachev/nsys_jax_xla.git \
     git+https://github.com/NVIDIA/JAX-Toolbox.git#subdirectory=.github/container/nsys_jax \
-    numpy pandas psutil pyarrow
+    numpy pandas psutil pyarrow graphviz scour Jinja2 protobuf matplotlib rich scipy tabulate
+
+# Install local nsys_jax_xla package
+RUN pip install --break-system-packages -e /nsys_jax_xla
 
 RUN nsys-jax-patch-nsys
 RUN install-protoc /usr/local

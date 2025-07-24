@@ -2,6 +2,7 @@ import argparse
 from collections import defaultdict
 import dataclasses
 import io
+import os
 from pathlib import Path
 
 from rich.console import Console
@@ -14,10 +15,10 @@ from .autotune_log_reader import read_autotune_logs
 from .plots import (
   plot_cudnn_heuristics_quality_one_fusion,
   plot_cudnn_heuristics_quality_all_fusions,
-  plot_triton_vs_cudnn,
   plot_pie_chart_backend_choice,
-  plot_bar_chart_diff_cudnn_triton,
 )
+from .report_config import get_comparison_config
+from .text_report import generate_comparison_text, generate_summary_text, get_plot_functions
 
 
 def make_table(is_concise, is_no_color):
@@ -104,6 +105,9 @@ def process(
   no_color=True,
 ):
   is_plot = plot_dir is not None
+  
+  # Get comparison configuration
+  config = get_comparison_config()
 
   benchmark_data = read_autotune_logs(
     input_path, binary, cudnn_num_plans, autotuning_log_name
@@ -121,8 +125,11 @@ def process(
     else:
       plots_path = input_path / plot_dir
     plots_path.mkdir(parents=True, exist_ok=True)
-    all_cudnn_vs_triton = []
+    all_cudnn_vs_comparison = []  # Will hold either Triton or cuBLAS ratios
     all_backend_count = defaultdict(int)
+    
+    # Get the appropriate plotting functions
+    plot_comparison_func, plot_summary_func = get_plot_functions(config)
 
   # print the table
   out = io.StringIO()
@@ -204,45 +211,27 @@ def process(
         plot_cudnn_heuristics_quality_all_fusions(
           model_plots_path, all_cudnn_plans_times, all_cudnn_plans_fname
         )
-      if len(model_data.cudnn_vs_triton) > 0:
-        plot_triton_vs_cudnn(model_plots_path, sorted(model_data.cudnn_vs_triton))
-        all_cudnn_vs_triton.extend(model_data.cudnn_vs_triton[:])
+      
+      # Use the appropriate comparison data and plotting function
+      comparison_data = getattr(model_data, config.comparison_data_field, [])
+      if len(comparison_data) > 0:
+        plot_comparison_func(model_plots_path, sorted(comparison_data))
+        all_cudnn_vs_comparison.extend(comparison_data)
 
-    print(
-      f"cuDNN wins: {model_data.num_cudnn_wins} / {model_data.num_fusions}", file=out
-    )
-    print(
-      f"cuDNN wins over Triton: {model_data.num_cudnn_wins_over_triton} / {model_data.num_fusions}",
-      file=out,
-    )
-    print(f"Total improvement: {model_data.total_improvement} us\n", file=out)
+    # Generate comparison text using the new modular approach
+    comparison_text = generate_comparison_text(model_data, benchmark_data, config)
+    for line in comparison_text:
+      print(line, file=out)
 
   # plot for benchmark level details
   if is_plot:
     plot_pie_chart_backend_choice(plots_path, backend_count=all_backend_count)
-    plot_bar_chart_diff_cudnn_triton(plots_path, sorted(all_cudnn_vs_triton))
+    plot_summary_func(plots_path, sorted(all_cudnn_vs_comparison))
 
-  print(
-    f"Total cuDNN wins over Triton: {benchmark_data.total_num_cudnn_wins_over_triton} / {benchmark_data.total_num_fusions}",
-    file=out,
-  )
-  print(
-    f"Geomean, mean cuDNN performance vs Triton: {benchmark_data.geomean_cudnn_perf_vs_triton:.2f}x, {benchmark_data.mean_cudnn_perf_vs_triton:.2f}x",
-    file=out,
-  )
-  print(
-    f"\nTotal cuDNN wins: {benchmark_data.total_num_cudnn_wins} / {benchmark_data.total_num_fusions}; unsupported: {benchmark_data.total_num_unsupported}",
-    file=out,
-  )
-  print(
-    f"Geomean, mean cuDNN performance vs other backends: {benchmark_data.geomean_cudnn_perf_vs_others:.2f}x, {benchmark_data.mean_cudnn_perf_vs_others:.2f}x",
-    file=out,
-  )
-  print(
-    f"Geomean, mean, max improvement: {benchmark_data.geomean_improvement:.2f}x, {benchmark_data.mean_improvement:.2f}x, {benchmark_data.max_improvement:.2f}x",
-    file=out,
-  )
-  print(f"Total improvement: {benchmark_data.total_improvement} us", file=out)
+  # Generate summary text using the new modular approach
+  summary_text = generate_summary_text(benchmark_data, config)
+  for line in summary_text:
+    print(line, file=out)
 
   out = out.getvalue()
   if text_output_file:

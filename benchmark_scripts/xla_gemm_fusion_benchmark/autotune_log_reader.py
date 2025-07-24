@@ -114,6 +114,7 @@ def read_autotune_logs(input_path: Path, binary, cudnn_num_plans, autotuning_log
 
   # whole benchmark data
   benchmark_data.total_num_cudnn_wins_over_triton = wins_over_triton
+  benchmark_data.total_num_cudnn_wins_over_cublas = sum(m.num_cudnn_wins_over_cublas for m in benchmark_data.model_details)
   benchmark_data.total_num_fusions = total
   benchmark_data.geomean_cudnn_perf_vs_triton = (
     geometric_mean(rel_perf_triton) if rel_perf_triton else 0
@@ -121,6 +122,19 @@ def read_autotune_logs(input_path: Path, binary, cudnn_num_plans, autotuning_log
   benchmark_data.mean_cudnn_perf_vs_triton = (
     mean(rel_perf_triton) if rel_perf_triton else 0
   )
+  
+  # Add cuBLAS statistics
+  all_rel_perf_cublas = []
+  for model in benchmark_data.model_details:
+    all_rel_perf_cublas.extend(model.rel_perf_vs_cublas)
+  
+  benchmark_data.geomean_cudnn_perf_vs_cublas = (
+    geometric_mean(all_rel_perf_cublas) if all_rel_perf_cublas else 0
+  )
+  benchmark_data.mean_cudnn_perf_vs_cublas = (
+    mean(all_rel_perf_cublas) if all_rel_perf_cublas else 0
+  )
+  
   benchmark_data.total_num_cudnn_wins = wins
   benchmark_data.total_num_unsupported = unsupported
   benchmark_data.geomean_cudnn_perf_vs_others = (
@@ -170,13 +184,16 @@ def process_one_file(file_name: Path, binary, cudnn_num_plans, model_data):
   is_duplicated_fusion_name = defaultdict(bool)
   n_cudnn_wins = 0
   n_cudnn_wins_over_triton = 0
+  n_cudnn_wins_over_cublas = 0  # Add cuBLAS wins tracking
   n_unsupported = 0
   rel_perf = []
   rel_perf_triton = []
+  rel_perf_cublas = []  # Add cuBLAS performance tracking
   abs_improvements = []
   rel_improvements = []
   num_fusions = 0
   cudnn_vs_triton = []
+  cudnn_vs_cublas = []  # Add cuDNN vs cuBLAS tracking
   total_gemm_fusion_time = 0
 
   for log in proto_read.logs:
@@ -222,6 +239,10 @@ def process_one_file(file_name: Path, binary, cudnn_num_plans, model_data):
       # only capture the diff if this fusion is supported by both cudnn and triton
       cudnn_vs_triton.append(t_triton / t_cudnn)
 
+    if t_cudnn != float("inf") and t_cublas != float("inf"):
+      # only capture the diff if this fusion is supported by both cudnn and cublas
+      cudnn_vs_cublas.append(t_cublas / t_cudnn)
+
     if triton_config is not None:
       triton_config = [
         getattr(triton_config, x) for x in triton_config.DESCRIPTOR.fields_by_name
@@ -231,6 +252,7 @@ def process_one_file(file_name: Path, binary, cudnn_num_plans, model_data):
     t_min_non_cudnn = min(t_triton, t_cublas)
     rel_perf1 = None
     rel_perf_triton1 = None
+    rel_perf_cublas1 = None  # Add cuBLAS performance ratio
     abs_improvement = None
     status = ""
     if not math.isfinite(t_cudnn):
@@ -239,8 +261,11 @@ def process_one_file(file_name: Path, binary, cudnn_num_plans, model_data):
     else:
       rel_perf1 = t_min_non_cudnn / t_cudnn
       rel_perf_triton1 = t_triton / t_cudnn
+      rel_perf_cublas1 = t_cublas / t_cudnn  # Add cuBLAS performance ratio
       if t_cudnn < t_triton:
         n_cudnn_wins_over_triton += 1
+      if t_cudnn < t_cublas:
+        n_cudnn_wins_over_cublas += 1  # Track cuDNN wins over cuBLAS
       if t_cudnn < t_min_non_cudnn:
         n_cudnn_wins += 1
         abs_improvement = int(t_min_non_cudnn - t_cudnn)
@@ -283,6 +308,7 @@ def process_one_file(file_name: Path, binary, cudnn_num_plans, model_data):
     if rel_perf1 is not None:
       rel_perf += [rel_perf1]
       rel_perf_triton += [rel_perf_triton1]
+      rel_perf_cublas += [rel_perf_cublas1]  # Add cuBLAS performance ratio
     if abs_improvement is not None:
       abs_improvements += [abs_improvement * fusion_count]
       rel_improvements += [rel_perf1]
@@ -292,13 +318,16 @@ def process_one_file(file_name: Path, binary, cudnn_num_plans, model_data):
   model_data.num_fusions = num_fusions
   model_data.num_cudnn_wins = n_cudnn_wins
   model_data.num_cudnn_wins_over_triton = n_cudnn_wins_over_triton
+  model_data.num_cudnn_wins_over_cublas = n_cudnn_wins_over_cublas  # Add cuBLAS wins tracking
   model_data.num_unsupported = n_unsupported
   model_data.rel_perf = rel_perf[:]
   model_data.rel_perf_vs_triton = rel_perf_triton[:]
+  model_data.rel_perf_vs_cublas = rel_perf_cublas[:]  # Add cuBLAS performance tracking
   model_data.abs_improvement = abs_improvements[:]
   model_data.rel_improvement = rel_improvements[:]
   model_data.total_improvement = int(sum(abs_improvements))
   model_data.cudnn_vs_triton = cudnn_vs_triton[:]
+  model_data.cudnn_vs_cublas = cudnn_vs_cublas[:]  # Add cuDNN vs cuBLAS tracking
   model_data.total_gemm_fusion_time = total_gemm_fusion_time
   model_data.improvement_pct_total_gemm = (
     int(100.0 * model_data.total_improvement / total_gemm_fusion_time)

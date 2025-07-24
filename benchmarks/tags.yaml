@@ -1,0 +1,15 @@
+# Tags supported for HLO files execution.
+tags:
+  - L0_maxtext    # high priority tag for maxtext
+  - L1            # low priority tag
+  - ci_run        # enable execution of hlo in CI runs.
+  - openxla
+  - training
+  - inference
+# Configs supported of HLO files execution
+config:
+  - 1N1G
+  - 1N8G
+  - 2N8G
+  - 4N8G
+  - 8N8G

@@ -35,11 +35,14 @@ class ModelData:
   num_fusions: Optional[int] = field(default=None)
   num_cudnn_wins: Optional[int] = field(default=None)
   num_cudnn_wins_over_triton: Optional[int] = field(default=None)
+  num_cudnn_wins_over_cublas: Optional[int] = field(default=None)  # Add cuBLAS wins tracking
   num_unsupported: Optional[int] = field(default=None)
   total_improvement: Optional[int] = field(default=None)
   cudnn_vs_triton: List[float] = field(default_factory=list)
+  cudnn_vs_cublas: List[float] = field(default_factory=list)  # Add cuDNN vs cuBLAS tracking
   rel_perf: List[float] = field(default_factory=list)
   rel_perf_vs_triton: List[float] = field(default_factory=list)
+  rel_perf_vs_cublas: List[float] = field(default_factory=list)  # Add cuBLAS performance tracking
   abs_improvement: List[int] = field(default_factory=list)
   rel_improvement: List[float] = field(default_factory=list)
   fusion_details: List[FusionData] = field(default_factory=list)
@@ -57,9 +60,12 @@ class BenchmarkData:
   """
 
   total_num_cudnn_wins_over_triton: Optional[int] = field(default=None)
+  total_num_cudnn_wins_over_cublas: Optional[int] = field(default=None)  # Add cuBLAS wins tracking
   total_num_fusions: Optional[int] = field(default=None)
   geomean_cudnn_perf_vs_triton: Optional[float] = field(default=None)
   mean_cudnn_perf_vs_triton: Optional[float] = field(default=None)
+  geomean_cudnn_perf_vs_cublas: Optional[float] = field(default=None)  # Add cuBLAS performance tracking
+  mean_cudnn_perf_vs_cublas: Optional[float] = field(default=None)  # Add cuBLAS performance tracking
   total_num_cudnn_wins: Optional[int] = field(default=None)
   total_num_unsupported: Optional[int] = field(default=None)
   geomean_cudnn_perf_vs_others: Optional[float] = field(default=None)

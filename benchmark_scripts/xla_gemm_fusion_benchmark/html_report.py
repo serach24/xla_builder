@@ -4,6 +4,8 @@ import os
 from pathlib import Path
 from jinja2 import Environment, PackageLoader, select_autoescape
 
+from .report_config import get_comparison_config, prepare_model_summary, prepare_summary_statistics
+
 
 class Summary:
   _data = defaultdict(str)
@@ -43,6 +45,12 @@ def get_link(root_path: Path, path: Path, name_pattern: str):
 
 
 def generate_html_report(path: Path, benchmark_data, e2e_times):
+  """Generate HTML report with configurable backend comparison."""
+  
+  # Get comparison configuration (Triton vs cuBLAS)
+  config = get_comparison_config()
+  compare_cublas = config.backend_name == "cuBLAS"
+  
   tables = []
 
   for model_detail in benchmark_data["model_details"]:
@@ -77,24 +85,8 @@ def generate_html_report(path: Path, benchmark_data, e2e_times):
         ]
       )
 
-    model_summary = {
-      k: str(model_detail[k])
-      for k in (
-        "num_cudnn_wins",
-        "num_cudnn_wins_over_triton",
-        "num_fusions",
-        "total_improvement",
-        "total_gemm_fusion_time",
-        "improvement_pct_total_gemm",
-      )
-    }
-    e2e_time = e2e_times[model_name][0] if model_name in e2e_times else None
-    model_summary["e2e_time"] = str(e2e_time) if e2e_time else "-"
-    model_summary["gemm_pct_e2e"] = (
-      str(int(100.0 * int(model_detail["total_gemm_fusion_time"]) / e2e_time))
-      if e2e_time
-      else "-"
-    )
+    # Prepare model summary using the config
+    model_summary = prepare_model_summary(model_detail, e2e_times, model_name, config)
 
     tables.append(
       {
@@ -115,35 +107,23 @@ def generate_html_report(path: Path, benchmark_data, e2e_times):
         "links": links,
         "summary": model_summary,
         "colors": {},
-        "cudnn_vs_triton_link": get_link(
-          path, model_plot_path, "cudnn_vs_triton_performance.svg"
+        "cudnn_vs_comparison_link": get_link(
+          path, model_plot_path, config.comparison_plot_file
         ),
         "cudnn_heuristics_quality_link": get_link(
           path, model_plot_path, "cudnn_heuristics_quality.svg"
         ),
+        "comparison_name": config.backend_name,
       }
     )
 
+  # Prepare summary statistics using the config
+  summary_dict = prepare_summary_statistics(benchmark_data, config)
+  
+  # Convert to Summary object for template compatibility
   summary = Summary()
-
-  def add(x, fmt):
-    summary[x] = fmt(benchmark_data[x])
-
-  def fmt_2f(x):
-    return "{:.2f}".format(x)
-
-  add("total_num_cudnn_wins_over_triton", str)
-  add("total_num_fusions", str)
-  add("geomean_cudnn_perf_vs_triton", fmt_2f)
-  add("mean_cudnn_perf_vs_triton", fmt_2f)
-  add("total_num_cudnn_wins", str)
-  add("total_num_unsupported", str)
-  add("geomean_cudnn_perf_vs_others", fmt_2f)
-  add("mean_cudnn_perf_vs_others", fmt_2f)
-  add("geomean_improvement", fmt_2f)
-  add("mean_improvement", fmt_2f)
-  add("max_improvement", fmt_2f)
-  add("total_improvement", str)
+  for key, value in summary_dict.items():
+    summary[key] = value
 
   env, template = configure_jinja2()
   html_content = template.render(
@@ -153,6 +133,7 @@ def generate_html_report(path: Path, benchmark_data, e2e_times):
     summary=summary,
     test_info=json.load(open(path / "test_info.json")),
     compilation_time={"total": open(path / "time.txt").read()},
+    compare_cublas=compare_cublas,
   )
 
   with open(path / "benchmark_result.html", "w") as f:

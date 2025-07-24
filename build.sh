@@ -17,19 +17,20 @@ setup_workspace() {
     echo "--- Setting up workspace ---"
     # download cudnn
     mkdir -p dist tmp/cudnn
-    CUDNN_TAR_FILE="cudnn-linux-x86_64-${CUDNN_VERSION}.tar.xz"
-    if [ ! -f "dist/${CUDNN_TAR_FILE}" ]; then
-        echo "Downloading cuDNN from https://urm.nvidia.com/artifactory/hw-cudnn-generic/CUDNN${CUDNN_DIR}/${CUDNN_TAR_FILE}"
-        wget -O "dist/${CUDNN_TAR_FILE}" \
-            "https://urm.nvidia.com/artifactory/hw-cudnn-generic/CUDNN${CUDNN_DIR}/${CUDNN_TAR_FILE}"
+    CUDNN_FILE="cudnn-linux-x86_64-${CUDNN}.tar.gz"
+    if [ ! -f "dist/${CUDNN_FILE}" ]; then
+        echo "Downloading cuDNN from https://urm.nvidia.com/artifactory/hw-cudnn-generic/CUDNN/${CUDNN_DIR}/${CUDNN}/${CUDNN_FILE}"
+        wget -O "dist/${CUDNN_FILE}" \
+            "https://urm.nvidia.com/artifactory/hw-cudnn-generic/CUDNN/${CUDNN_DIR}/${CUDNN}/${CUDNN_FILE}"
     fi
     if [ ! -d "tmp/cudnn/include" ]; then
-        tar xf "dist/${CUDNN_TAR_FILE}" -C tmp cudnn/include cudnn/lib
+        tar xf "dist/${CUDNN_FILE}" -C tmp cudnn/include cudnn/lib64
     fi
+    ln -sf lib64 tmp/cudnn/lib
 
     # clone source repositories
     [ ! -d "xla" ] && git clone --depth 1 -b ${XLA_BRANCH} ${XLA_REPO} xla
-    [ ! -d "cudnn_frontend" ] && git clone --depth 1 -b ${CUDNN_FE_BRANCH} ${CUDNN_FE_REPO} cudnn_frontend
+    [ ! -d "cudnn_frontend" ] && git clone --depth 1 -b ${CUDNN_FE} ${CUDNN_FE_REPO} cudnn_frontend
     echo "--- Workspace setup complete ---"
 }
 

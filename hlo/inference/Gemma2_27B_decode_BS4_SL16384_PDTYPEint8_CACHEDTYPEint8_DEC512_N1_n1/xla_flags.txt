@@ -1,1 +1,0 @@
---num_partitions=8 --xla_gpu_dot_merger_threshold_mb=9999 --legacy_command_buffer_custom_call_targets=__gpu$xla.gpu.triton --xla_gpu_enable_latency_hiding_scheduler --xla_gpu_pgle_accuracy_checker=PGLE_STRICTNESS_LEVEL_OFF

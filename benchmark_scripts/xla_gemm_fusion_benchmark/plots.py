@@ -110,3 +110,42 @@ def plot_bar_chart_diff_cudnn_triton(directory, diff):
     logging.warning(e)
   plt.savefig(directory / "all_cudnn_vs_triton.svg", format="svg")
   plt.close()
+
+
+def plot_cublas_vs_cudnn(directory, diff):
+  instances = [i for i in range(len(diff))]
+  paired_data = list(zip(instances, diff))
+  sorted_paired_data = sorted(paired_data, key=lambda x: x[1])
+  sorted_instances, sorted_differences = zip(*sorted_paired_data)
+  plt.figure(figsize=(10, 7.5))
+  plt.style.use("ggplot")
+  # Set a fixed width for the bars
+  bar_width = 0.8
+  plt.bar(sorted_instances, sorted_differences, color="orange", width=bar_width)
+  plt.axhline(1, color="black", linewidth=0.8)
+  plt.xlabel("Fusion instance")
+  plt.ylabel("t(cuBLAS) / t(cuDNN)")
+  plt.title("cuDNN vs cuBLAS")
+  # Adjust x-axis limits to center the bar when there's only one datapoint
+  if len(diff) <= 2:
+    plt.xlim(-3, 3)
+  plt.savefig(directory / "cudnn_vs_cublas_performance.svg", format="svg")
+  plt.close()
+
+
+def plot_bar_chart_diff_cudnn_cublas(directory, diff):
+  instances = [i for i in range(len(diff))]
+  paired_data = list(zip(instances, diff))
+  sorted_paired_data = sorted(paired_data, key=lambda x: x[1])
+  plt.figure(figsize=(10, 7.5))
+  plt.title("cuDNN vs cuBLAS")
+  plt.axhline(1, color="black", linewidth=0.8)
+  plt.xlabel("Fusion instance")
+  plt.ylabel("t(cuBLAS) / t(cuDNN)")
+  try:
+    sorted_instances, sorted_differences = zip(*sorted_paired_data)
+    plt.bar(sorted_instances, sorted_differences, color="orange")
+  except ValueError as e:
+    logging.warning(e)
+  plt.savefig(directory / "all_cudnn_vs_cublas.svg", format="svg")
+  plt.close()

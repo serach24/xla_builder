@@ -114,14 +114,21 @@ def run_benchmark():
 
   print(f"{BOLD}{BLUE} compiling HLOs using multihost HLO runner{RESET}")
   t0 = time.time()
-  nsys_jax_xla.hlo_runner.process_tree(
-    src_dir=args.input,
-    out_dir=output,
-    autotuning_log_file_name=report.DEFAULT_LOG_FILE_NAME,
-    profile=args.e2e,
-    dump_library_logs=args.dump_library_logs,
-    auto_resume=args.auto_resume,
-  )
+  
+  try:
+    nsys_jax_xla.hlo_runner.process_tree(
+      src_dir=args.input,
+      out_dir=output,
+      autotuning_log_file_name=report.DEFAULT_LOG_FILE_NAME,
+      profile=args.e2e,
+      dump_library_logs=args.dump_library_logs,
+      auto_resume=args.auto_resume,
+    )
+    print(f"{BOLD}{BLUE} HLO compilation completed successfully{RESET}")
+  except Exception as e:
+    print(f"{BOLD}\033[31m ERROR: HLO compilation failed: {e}{RESET}")
+    print(f"{BOLD}\033[33m Continuing with report generation for any completed files...{RESET}")
+  
   with open(time_file, "wt") as f:
     f.write("{:.1f}".format(time.time() - t0))
 

@@ -10,3 +10,7 @@ cudnn_frontend/
 
 # Local environment
 .env
+
+__pycache__
+
+xla

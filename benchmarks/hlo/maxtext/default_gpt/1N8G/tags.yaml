@@ -1,0 +1,4 @@
+tags:
+  - L0_maxtext     # high priority tag
+  - ci_run         # enable execution of hlos in CI.
+config: 1N8G
