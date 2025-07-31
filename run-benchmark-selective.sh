@@ -13,9 +13,8 @@ if [ -f .env ]; then
     source .env
     set +a
 else
-    echo "⚠️  No .env file found, using defaults"
-    export XLA_FLAGS="--xla_gpu_triton_gemm_any=0 --xla_gpu_exhaustive_tiling_search=0"
-    export ENABLE_PROFILING=1
+    echo "⚠️  No .env file found"
+    exit 1
 fi
 
 # Function to list all available models
