@@ -10,13 +10,13 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     apt update && \
     apt install -y wget && \
     wget -O /cuda.deb \
-    http://cuda-repo/release-candidates/kitpicks/cuda-r12-8/12.8.1/012/local_installers/cuda-repo-ubuntu2404-12-8-local_12.8.1-570.124.06-1_amd64.deb && \
+    http://cuda-repo/release-candidates/kitpicks/cuda-r13-0/13.0.0/044/local_installers/cuda-repo-ubuntu2404-13-0-local_13.0.0-580.65.06-1_amd64.deb && \
     dpkg -i /cuda.deb && \
     rm /cuda.deb && \
-    cp /var/cuda-repo-ubuntu2404-12-8-local/cuda-*-keyring.gpg /usr/share/keyrings/ && \
+    cp /var/cuda-repo-ubuntu2404-13-0-local/cuda-*-keyring.gpg /usr/share/keyrings/ && \
     apt update && \
-    apt install -y python3-pip git graphviz cuda-toolkit-12-8 && \
-    apt purge -y cuda-repo-ubuntu2404-12-8-local
+    apt install -y python3-pip git graphviz cuda-toolkit-13-0 && \
+    apt purge -y cuda-repo-ubuntu2404-13-0-local
 
 RUN ln -s /usr/local/cuda/targets/x86_64-linux/lib /usr/local/cuda/lib 
 
