@@ -1,0 +1,41 @@
+# Exclude build artifacts and cache from Docker build context
+# This speeds up builds significantly by reducing context size
+
+# XLA build artifacts (huge! These are what bloat the image)
+xla/bazel-bin
+xla/bazel-out
+xla/bazel-xla
+xla/bazel-testlogs
+xla/.bazel*
+xla/*.log
+xla/be.log
+xla/fe.log*
+xla/cublaslt.log
+
+# Python cache
+**/__pycache__
+**/*.pyc
+**/*.pyo
+**/.pytest_cache
+
+# Git history (not needed in image)
+**/.git
+
+# Editor files
+**/.vscode
+**/.idea
+**/*.swp
+**/*.swo
+**/*~
+
+# Distribution archives (we only need extracted cudnn)
+dist/
+
+# Build scripts (not needed inside image)
+build.sh
+build_xla_in_container.sh
+*.md
+README*
+
+# Note: We keep source files (.cc, .h, .py, .bzl, BUILD) as they're needed for building
+

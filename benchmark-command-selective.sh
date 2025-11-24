@@ -28,6 +28,15 @@ done
 # Set up Python path for the benchmark scripts
 export PYTHONPATH="/benchmark_scripts:$PYTHONPATH"
 
+# Debug: Check if benchmark_scripts directory exists and what's in it
+echo "🔍 Debug: Checking benchmark_scripts directory..."
+ls -la /benchmark_scripts/ || echo "❌ /benchmark_scripts/ not found"
+ls -la /benchmark_scripts/xla_gemm_fusion_benchmark/ || echo "❌ xla_gemm_fusion_benchmark not found"
+ls -la /benchmark_scripts/xla_gemm_fusion_benchmark/xla/ || echo "❌ xla subdirectory not found"
+
+# Ensure results directory exists
+mkdir -p /results
+
 # Create a selective HLO directory if models are specified
 if [ ${#SELECTED_MODELS[@]} -gt 0 ]; then
     echo "📋 Selected models:"
@@ -60,14 +69,15 @@ fi
 # Run the GEMM fusion benchmark (NO --auto_resume for fresh timestamped run)
 python3 -c "
 import sys
-sys.argv = ['xla_gemm_fusion_benchmark', '-o', '/results']
+sys.argv = ['xla_gemm_fusion_benchmark', '-o', '/results', '--dump_library_logs']
 if '${ENABLE_PROFILING:-1}' == '1':
     sys.argv.append('--e2e')  # Enable end-to-end profiling
-sys.argv.append('$HLO_PATH')
+sys.argv.append('${HLO_PATH}')
 from xla_gemm_fusion_benchmark.run_benchmark import run_benchmark
 run_benchmark()
 "
 
+#sys.argv = ['xla_gemm_fusion_benchmark', '-o', '/results']
 # Change ownership back to host user
 if [ -n "$HOST_UID" ] && [ -n "$HOST_GID" ]; then
     chown -R "$HOST_UID:$HOST_GID" /results

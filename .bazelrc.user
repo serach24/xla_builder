@@ -1,4 +1,2 @@
-always --repo_env=HERMETIC_PYTHON_VERSION=3.11
 always --repo_env LOCAL_CUDA_PATH=/usr/local/cuda
 always --repo_env LOCAL_CUDNN_PATH=/opt/nvidia/cudnn
-

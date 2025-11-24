@@ -199,6 +199,7 @@ def process_tree(
               hlo=get_optimized_hlo(per_hlo_out_dir),
               flags=xla_flags,
               hlo_is_optimized=True,
+              output_path=per_hlo_out_dir,
               nsys_jax_report_file=nsys_jax_report_file,
               is_aux_process=is_aux_process,
               quiet=quiet,
